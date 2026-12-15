@@ -12,7 +12,9 @@ const API_KEY = process.env.ARCA_API_KEY;
 
 if (!API_KEY) {
   console.error("Error: ARCA_API_KEY environment variable is required");
-  console.error("Get your API key from Settings → API Keys in the Arca app");
+  console.error(
+    "Human users: Settings → API Keys. AI agents: workspace Settings → Members → Add agent (arca_agent_* key).",
+  );
   process.exit(1);
 }
 
@@ -27,6 +29,11 @@ const SERVER_INSTRUCTIONS = `# Arca MCP Server Usage Instructions
 
 ## Architecture Overview
 Arca is a workspace-based task management system. All operations require workspace context.
+
+## Agent vs human API keys
+- Human integrations use \`arca_*\` keys from Settings → API Keys.
+- AI agent principals use \`arca_agent_*\` keys minted when redeeming a workspace agent invite.
+- Same MCP server and /api/v1 base; grant type is determined by the key prefix, not a separate header.
 
 ## Key Principles
 
@@ -1036,6 +1043,90 @@ server.registerTool(
             ? `Custom fields:\n${fieldList}`
             : "No custom fields defined",
         },
+      ],
+    };
+  },
+);
+
+server.registerTool(
+  "redeem_agent_invite",
+  {
+    description:
+      "Redeem a workspace agent invite (headless). Requires invite_hash from the workspace admin and a display name for the agent. Returns a one-time arca_agent_* API key.",
+    inputSchema: z.object({
+      invite_hash: z.string().describe("Secret hash from the agent invite link"),
+      name: z.string().describe("Display name for the agent in the workspace"),
+    }),
+  },
+  async ({ invite_hash, name }) => {
+    const base = API_BASE_URL.replace(/\/api\/v1\/?$/, "/api");
+    const response = await fetch(`${base}/agent-invites/${invite_hash}/redeem`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || "Redeem failed");
+    }
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: `Agent joined workspace "${data.workspaceName}". Set ARCA_API_KEY to the returned apiKey (shown once):\n${data.apiKey}`,
+        },
+      ],
+    };
+  },
+);
+
+server.registerTool(
+  "list_agent_assignments",
+  {
+    description:
+      "List tasks assigned to the authenticated agent principal (requires arca_agent_* API key).",
+    inputSchema: z.object({}),
+  },
+  async () => {
+    const data = await makeApiRequest<{ tasks: unknown[] }>("/agent/assignments");
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: JSON.stringify(data.tasks, null, 2),
+        },
+      ],
+    };
+  },
+);
+
+server.registerTool(
+  "post_agent_task_results",
+  {
+    description:
+      "Post work results on an assigned task (comment, status, description). Requires arca_agent_* key.",
+    inputSchema: z.object({
+      task_id: z.number().describe("Task ID"),
+      comment: z.string().optional(),
+      status_id: z.number().optional(),
+      description: z.string().optional(),
+    }),
+  },
+  async ({ task_id, comment, status_id, description }) => {
+    const result = await makeApiRequest<{ success: boolean }>(
+      `/agent/assignments/${task_id}/results`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          comment,
+          statusId: status_id,
+          description,
+        }),
+      },
+    );
+    return {
+      content: [
+        { type: "text" as const, text: result.success ? "Results posted" : "Failed" },
       ],
     };
   },

@@ -5,6 +5,20 @@ All notable changes to the Arca MCP Server will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-16
+
+### Changed
+
+- Document account-level agents (Settings → Agents): one `arca_agent_*` key per principal across multiple workspace grants.
+- `list_agent_assignments` accepts optional `workspace_id` filter; redeem response lists `grantedWorkspaceIds`.
+
+## [1.5.0] - 2026-12-15
+
+### Added
+
+- **AI agent principals:** `redeem_agent_invite`, `list_agent_assignments`, and `post_agent_task_results` tools for `arca_agent_*` API keys.
+- Server instructions for human vs agent API key types.
+
 ## [1.3.0] - 2026-04-17
 
 ### Added

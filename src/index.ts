@@ -13,7 +13,7 @@ const API_KEY = process.env.ARCA_API_KEY;
 if (!API_KEY) {
   console.error("Error: ARCA_API_KEY environment variable is required");
   console.error(
-    "Human users: Settings → API Keys. AI agents: workspace Settings → Members → Add agent (arca_agent_* key).",
+    "Human users: Settings → API Keys. AI agents: Settings → Agents → Add agent (arca_agent_* key).",
   );
   process.exit(1);
 }
@@ -21,7 +21,7 @@ if (!API_KEY) {
 // Server instance
 const server = new McpServer({
   name: "arca-mcp",
-  version: "1.4.0",
+  version: "1.5.1",
 });
 
 // Provide server instructions to guide LLMs
@@ -32,7 +32,7 @@ Arca is a workspace-based task management system. All operations require workspa
 
 ## Agent vs human API keys
 - Human integrations use \`arca_*\` keys from Settings → API Keys.
-- AI agent principals use \`arca_agent_*\` keys minted when redeeming a workspace agent invite.
+- AI agent principals use one \`arca_agent_*\` key per agent (Settings → Agents or redeem_agent_invite). Each key can access every workspace granted to that agent.
 - Same MCP server and /api/v1 base; grant type is determined by the key prefix, not a separate header.
 
 ## Key Principles
@@ -1052,7 +1052,7 @@ server.registerTool(
   "redeem_agent_invite",
   {
     description:
-      "Redeem a workspace agent invite (headless). Requires invite_hash from the workspace admin and a display name for the agent. Returns a one-time arca_agent_* API key.",
+      "Redeem an account-level agent invite (headless). Requires invite_hash from Settings → Agents and a display name. Returns a one-time arca_agent_* API key that may span multiple workspace grants.",
     inputSchema: z.object({
       invite_hash: z.string().describe("Secret hash from the agent invite link"),
       name: z.string().describe("Display name for the agent in the workspace"),
@@ -1073,7 +1073,7 @@ server.registerTool(
       content: [
         {
           type: "text" as const,
-          text: `Agent joined workspace "${data.workspaceName}". Set ARCA_API_KEY to the returned apiKey (shown once):\n${data.apiKey}`,
+          text: `Agent "${data.agentName}" ready. Granted workspaces: ${(data.grantedWorkspaceIds ?? []).join(", ") || "see Arca settings"}. Set ARCA_API_KEY to the returned apiKey (shown once):\n${data.apiKey}`,
         },
       ],
     };
@@ -1084,11 +1084,22 @@ server.registerTool(
   "list_agent_assignments",
   {
     description:
-      "List tasks assigned to the authenticated agent principal (requires arca_agent_* API key).",
-    inputSchema: z.object({}),
+      "List tasks assigned to the authenticated agent across all granted workspaces (optional workspace_id filter). Requires arca_agent_* API key.",
+    inputSchema: z.object({
+      workspace_id: z
+        .string()
+        .optional()
+        .describe("Optional workspace ID to filter assignments"),
+    }),
   },
-  async () => {
-    const data = await makeApiRequest<{ tasks: unknown[] }>("/agent/assignments");
+  async ({ workspace_id }) => {
+    const qs =
+      workspace_id != null && workspace_id !== ""
+        ? `?workspaceId=${encodeURIComponent(workspace_id)}`
+        : "";
+    const data = await makeApiRequest<{ tasks: unknown[] }>(
+      `/agent/assignments${qs}`,
+    );
     return {
       content: [
         {

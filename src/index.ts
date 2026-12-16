@@ -21,7 +21,7 @@ if (!API_KEY) {
 // Server instance
 const server = new McpServer({
   name: "arca-mcp",
-  version: "1.5.1",
+  version: "1.5.2",
 });
 
 // Provide server instructions to guide LLMs
@@ -86,6 +86,12 @@ Custom fields extend tasks with extra data. Each workspace defines its own field
 - Use \`list_custom_fields\` to get field definitions and IDs before reading/writing values
 - Set values via \`create_task\` or \`update_task\` with \`custom_fields: [{ id, value }]\`
 - Pass \`value: null\` to clear a field
+
+### 9. Task attachments
+\`get_task\` returns an \`attachments\` array with \`attachment_type\` (\`file\`, \`link\`, \`mindmap\`, \`document\`, \`color\`).
+- **Files**: \`access_url\` and \`download_url\` are short-lived presigned URLs (~15 min). Call \`get_task_attachment_download_url\` to refresh.
+- **Links**: \`link_url\` and \`access_url\` are the external URL.
+- **Mindmap / document / color**: use \`mindmap_id\`, \`document_id\`, or \`color_name\` / \`color_value\` (no file URL).
 
 ## Common User Request Patterns
 
@@ -303,13 +309,40 @@ server.registerTool(
   "get_task",
   {
     description:
-      "Get full details of a specific task by ID, including its custom_fields array with all custom field values.",
+      "Get full details of a specific task by ID, including custom_fields and attachments (file download URLs, link URLs, and metadata for mindmap/document/color attachments).",
     inputSchema: z.object({
       task_id: z.string().describe("The task ID"),
     }),
   },
   async ({ task_id }) => {
     const data = await makeApiRequest<any>(`/tasks/${task_id}`);
+
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: JSON.stringify(data, null, 2),
+        },
+      ],
+    };
+  },
+);
+
+// Tool: Get Task Attachment Download URL
+server.registerTool(
+  "get_task_attachment_download_url",
+  {
+    description:
+      "Get a fresh access URL for a task attachment. For file attachments returns a new presigned download URL (~15 min). For link attachments returns link_url. Requires tasks:read.",
+    inputSchema: z.object({
+      task_id: z.string().describe("The task ID"),
+      attachment_id: z.string().describe("The attachment ID from get_task"),
+    }),
+  },
+  async ({ task_id, attachment_id }) => {
+    const data = await makeApiRequest<any>(
+      `/tasks/${task_id}/attachments/${attachment_id}/download`,
+    );
 
     return {
       content: [

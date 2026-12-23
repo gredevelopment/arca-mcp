@@ -18,6 +18,28 @@ if (!API_KEY) {
   process.exit(1);
 }
 
+// Arca resource IDs are positive BIGINT UNSIGNED integers. Validate them at the
+// input boundary so malformed values are rejected before any URL is built.
+const RESOURCE_ID_PATTERN = /^[1-9]\d{0,19}$/;
+const resourceIdSchema = z
+  .string()
+  .regex(
+    RESOURCE_ID_PATTERN,
+    "Resource ID must be a positive integer (at most 20 digits)",
+  );
+
+// Agent invite hashes are 64-char lowercase hex values; legacy tokens use the
+// same URL-safe token alphabet.
+const INVITE_HASH_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+const inviteHashSchema = z
+  .string()
+  .regex(INVITE_HASH_PATTERN, "Invalid invite hash");
+
+// Encode every dynamic path segment before interpolating it into an API path.
+function segment(value: string): string {
+  return encodeURIComponent(value);
+}
+
 // Server instance
 const server = new McpServer({
   name: "arca-mcp",
@@ -217,11 +239,11 @@ server.registerTool(
   {
     description: "Get details of a specific workspace by ID",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
     }),
   },
   async ({ workspace_id }) => {
-    const data = await makeApiRequest<any>(`/workspaces/${workspace_id}`);
+    const data = await makeApiRequest<any>(`/workspaces/${segment(workspace_id)}`);
 
     return {
       content: [
@@ -241,12 +263,12 @@ server.registerTool(
     description:
       "List all members of a workspace. Returns member IDs, names, roles, and avatars. Use this to resolve member names to IDs before assigning users to tasks.",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
     }),
   },
   async ({ workspace_id }) => {
     const members = await makeApiRequest<any[]>(
-      `/workspaces/${workspace_id}/members`,
+      `/workspaces/${segment(workspace_id)}/members`,
     );
 
     const memberList = members
@@ -274,14 +296,16 @@ server.registerTool(
     description:
       "List all tasks in a workspace, optionally filtered by list. Returns task titles with IDs - useful for finding task_id when users provide task names. Each task includes a custom_fields array with all custom field values for that task. Can be used to search for tasks by filtering results in-memory by title/description.",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
-      list_id: z.string().optional().describe("Optional list ID to filter by"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
+      list_id: resourceIdSchema
+        .optional()
+        .describe("Optional list ID to filter by"),
     }),
   },
   async ({ workspace_id, list_id }) => {
     const endpoint = list_id
-      ? `/workspaces/${workspace_id}/tasks?listId=${list_id}`
-      : `/workspaces/${workspace_id}/tasks`;
+      ? `/workspaces/${segment(workspace_id)}/tasks?listId=${encodeURIComponent(list_id)}`
+      : `/workspaces/${segment(workspace_id)}/tasks`;
 
     const response = await makeApiRequest<any>(endpoint);
     const tasks = response.data || [];
@@ -311,11 +335,11 @@ server.registerTool(
     description:
       "Get full details of a specific task by ID, including custom_fields and attachments (file download URLs, link URLs, and metadata for mindmap/document/color attachments).",
     inputSchema: z.object({
-      task_id: z.string().describe("The task ID"),
+      task_id: resourceIdSchema.describe("The task ID"),
     }),
   },
   async ({ task_id }) => {
-    const data = await makeApiRequest<any>(`/tasks/${task_id}`);
+    const data = await makeApiRequest<any>(`/tasks/${segment(task_id)}`);
 
     return {
       content: [
@@ -335,13 +359,13 @@ server.registerTool(
     description:
       "Get a fresh access URL for a task attachment. For file attachments returns a new presigned download URL (~15 min). For link attachments returns link_url. Requires tasks:read.",
     inputSchema: z.object({
-      task_id: z.string().describe("The task ID"),
-      attachment_id: z.string().describe("The attachment ID from get_task"),
+      task_id: resourceIdSchema.describe("The task ID"),
+      attachment_id: resourceIdSchema.describe("The attachment ID from get_task"),
     }),
   },
   async ({ task_id, attachment_id }) => {
     const data = await makeApiRequest<any>(
-      `/tasks/${task_id}/attachments/${attachment_id}/download`,
+      `/tasks/${segment(task_id)}/attachments/${segment(attachment_id)}/download`,
     );
 
     return {
@@ -362,10 +386,10 @@ server.registerTool(
     description:
       "Create a new task in a list. The list_id is required and determines the workspace automatically. If user provides list name instead of ID, first call list_lists to resolve it. For better context, consider calling list_statuses to get available status options before creating. To assign users, call list_members first to get user IDs, then pass them in assignee_ids. To set custom field values, call list_custom_fields first to get field IDs, then pass them in custom_fields.",
     inputSchema: z.object({
-      list_id: z.string().describe("List ID to add task to (required)"),
+      list_id: resourceIdSchema.describe("List ID to add task to (required)"),
       title: z.string().describe("Task title"),
       description: z.string().optional().describe("Task description (HTML)"),
-      status_id: z.string().optional().describe("Status ID"),
+      status_id: resourceIdSchema.optional().describe("Status ID"),
       priority: z
         .enum(["low", "medium", "high", "urgent"])
         .optional()
@@ -426,11 +450,13 @@ server.registerTool(
     description:
       "Update an existing task. Supports updating custom field values via the custom_fields parameter — use list_custom_fields to get field IDs first.",
     inputSchema: z.object({
-      task_id: z.string().describe("The task ID"),
+      task_id: resourceIdSchema.describe("The task ID"),
       title: z.string().optional().describe("Task title"),
       description: z.string().optional().describe("Task description (HTML)"),
-      list_id: z.string().optional().describe("List ID to move task to"),
-      status_id: z.string().optional().describe("Status ID"),
+      list_id: resourceIdSchema
+        .optional()
+        .describe("List ID to move task to"),
+      status_id: resourceIdSchema.optional().describe("Status ID"),
       priority: z
         .enum(["low", "medium", "high", "urgent"])
         .optional()
@@ -463,7 +489,7 @@ server.registerTool(
     }),
   },
   async ({ task_id, ...updates }) => {
-    const data = await makeApiRequest<any>(`/tasks/${task_id}`, {
+    const data = await makeApiRequest<any>(`/tasks/${segment(task_id)}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
@@ -485,11 +511,11 @@ server.registerTool(
   {
     description: "Delete a task by ID",
     inputSchema: z.object({
-      task_id: z.string().describe("The task ID"),
+      task_id: resourceIdSchema.describe("The task ID"),
     }),
   },
   async ({ task_id }) => {
-    await makeApiRequest<any>(`/tasks/${task_id}`, {
+    await makeApiRequest<any>(`/tasks/${segment(task_id)}`, {
       method: "DELETE",
     });
 
@@ -510,17 +536,16 @@ server.registerTool(
   {
     description: "List all lists in a workspace, optionally filtered by folder",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
-      folder_id: z
-        .string()
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
+      folder_id: resourceIdSchema
         .optional()
         .describe("Optional folder ID to filter by"),
     }),
   },
   async ({ workspace_id, folder_id }) => {
     const endpoint = folder_id
-      ? `/folders/${folder_id}/lists`
-      : `/workspaces/${workspace_id}/lists`;
+      ? `/folders/${segment(folder_id)}/lists`
+      : `/workspaces/${segment(workspace_id)}/lists`;
 
     const lists = await makeApiRequest<any[]>(endpoint);
 
@@ -548,9 +573,11 @@ server.registerTool(
   {
     description: "Create a new list in a workspace",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
       name: z.string().describe("List name"),
-      folder_id: z.string().optional().describe("Optional folder ID"),
+      folder_id: resourceIdSchema
+        .optional()
+        .describe("Optional folder ID"),
       icon: z.string().optional().describe("Icon name"),
       color: z.string().optional().describe("Color value"),
     }),
@@ -578,15 +605,17 @@ server.registerTool(
   {
     description: "Update an existing list",
     inputSchema: z.object({
-      list_id: z.string().describe("The list ID"),
+      list_id: resourceIdSchema.describe("The list ID"),
       name: z.string().optional().describe("List name"),
-      folder_id: z.string().optional().describe("Folder ID (null to unassign)"),
+      folder_id: resourceIdSchema
+        .optional()
+        .describe("Folder ID (null to unassign)"),
       icon: z.string().optional().describe("Icon name"),
       color: z.string().optional().describe("Color value"),
     }),
   },
   async ({ list_id, ...updates }) => {
-    const data = await makeApiRequest<any>(`/lists/${list_id}`, {
+    const data = await makeApiRequest<any>(`/lists/${segment(list_id)}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
@@ -608,11 +637,11 @@ server.registerTool(
   {
     description: "Delete a list by ID",
     inputSchema: z.object({
-      list_id: z.string().describe("The list ID"),
+      list_id: resourceIdSchema.describe("The list ID"),
     }),
   },
   async ({ list_id }) => {
-    await makeApiRequest<any>(`/lists/${list_id}`, {
+    await makeApiRequest<any>(`/lists/${segment(list_id)}`, {
       method: "DELETE",
     });
 
@@ -633,12 +662,12 @@ server.registerTool(
   {
     description: "List all folders in a workspace",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
     }),
   },
   async ({ workspace_id }) => {
     const folders = await makeApiRequest<any[]>(
-      `/workspaces/${workspace_id}/folders`,
+      `/workspaces/${segment(workspace_id)}/folders`,
     );
 
     const folderList = folders
@@ -665,7 +694,7 @@ server.registerTool(
   {
     description: "Create a new folder in a workspace",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
       name: z.string().describe("Folder name"),
       icon: z.string().optional().describe("Icon name"),
       color: z.string().optional().describe("Color value"),
@@ -694,14 +723,14 @@ server.registerTool(
   {
     description: "Update an existing folder",
     inputSchema: z.object({
-      folder_id: z.string().describe("The folder ID"),
+      folder_id: resourceIdSchema.describe("The folder ID"),
       name: z.string().optional().describe("Folder name"),
       icon: z.string().optional().describe("Icon name"),
       color: z.string().optional().describe("Color value"),
     }),
   },
   async ({ folder_id, ...updates }) => {
-    const data = await makeApiRequest<any>(`/folders/${folder_id}`, {
+    const data = await makeApiRequest<any>(`/folders/${segment(folder_id)}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
@@ -723,11 +752,11 @@ server.registerTool(
   {
     description: "Delete a folder by ID",
     inputSchema: z.object({
-      folder_id: z.string().describe("The folder ID"),
+      folder_id: resourceIdSchema.describe("The folder ID"),
     }),
   },
   async ({ folder_id }) => {
-    await makeApiRequest<any>(`/folders/${folder_id}`, {
+    await makeApiRequest<any>(`/folders/${segment(folder_id)}`, {
       method: "DELETE",
     });
 
@@ -748,11 +777,11 @@ server.registerTool(
   {
     description: "List all comments on a task",
     inputSchema: z.object({
-      task_id: z.string().describe("The task ID"),
+      task_id: resourceIdSchema.describe("The task ID"),
     }),
   },
   async ({ task_id }) => {
-    const comments = await makeApiRequest<any[]>(`/tasks/${task_id}/comments`);
+    const comments = await makeApiRequest<any[]>(`/tasks/${segment(task_id)}/comments`);
 
     const commentList = comments
       .map(
@@ -780,12 +809,12 @@ server.registerTool(
   {
     description: "Create a comment on a task",
     inputSchema: z.object({
-      task_id: z.string().describe("The task ID"),
+      task_id: resourceIdSchema.describe("The task ID"),
       content: z.string().describe("Comment content (HTML supported)"),
     }),
   },
   async ({ task_id, content }) => {
-    const data = await makeApiRequest<any>(`/tasks/${task_id}/comments`, {
+    const data = await makeApiRequest<any>(`/tasks/${segment(task_id)}/comments`, {
       method: "POST",
       body: JSON.stringify({ content }),
     });
@@ -807,12 +836,12 @@ server.registerTool(
   {
     description: "List all statuses in a workspace, ordered by position",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
     }),
   },
   async ({ workspace_id }) => {
     const statuses = await makeApiRequest<any[]>(
-      `/workspaces/${workspace_id}/statuses`,
+      `/workspaces/${segment(workspace_id)}/statuses`,
     );
 
     const statusList = statuses
@@ -842,7 +871,7 @@ server.registerTool(
     description:
       "Create a new status in a workspace (requires owner or admin role)",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
       name: z.string().describe("Status name"),
       category: z
         .enum(["pending", "active", "done", "completed", "cancelled"])
@@ -874,7 +903,7 @@ server.registerTool(
   {
     description: "Update an existing status (requires owner or admin role)",
     inputSchema: z.object({
-      status_id: z.string().describe("The status ID"),
+      status_id: resourceIdSchema.describe("The status ID"),
       name: z.string().optional().describe("Status name"),
       category: z
         .enum(["pending", "active", "done", "completed", "cancelled"])
@@ -886,7 +915,7 @@ server.registerTool(
     }),
   },
   async ({ status_id, ...updates }) => {
-    const data = await makeApiRequest<any>(`/statuses/${status_id}`, {
+    const data = await makeApiRequest<any>(`/statuses/${segment(status_id)}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
@@ -909,9 +938,8 @@ server.registerTool(
     description:
       "Delete a status by ID (requires owner or admin role). If tasks use this status, provide reassign_to.",
     inputSchema: z.object({
-      status_id: z.string().describe("The status ID to delete"),
-      reassign_to: z
-        .string()
+      status_id: resourceIdSchema.describe("The status ID to delete"),
+      reassign_to: resourceIdSchema
         .optional()
         .describe(
           "Status ID to reassign tasks to before deleting (required if tasks use this status)",
@@ -920,8 +948,8 @@ server.registerTool(
   },
   async ({ status_id, reassign_to }) => {
     const endpoint = reassign_to
-      ? `/statuses/${status_id}?reassign_to=${reassign_to}`
-      : `/statuses/${status_id}`;
+      ? `/statuses/${segment(status_id)}?reassign_to=${encodeURIComponent(reassign_to)}`
+      : `/statuses/${segment(status_id)}`;
 
     await makeApiRequest<any>(endpoint, { method: "DELETE" });
 
@@ -942,12 +970,12 @@ server.registerTool(
   {
     description: "List all labels in a workspace, ordered alphabetically",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
     }),
   },
   async ({ workspace_id }) => {
     const labels = await makeApiRequest<any[]>(
-      `/workspaces/${workspace_id}/labels`,
+      `/workspaces/${segment(workspace_id)}/labels`,
     );
 
     const labelList = labels
@@ -971,7 +999,7 @@ server.registerTool(
   {
     description: "Create a new label in a workspace",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
       name: z.string().describe("Label name"),
       color: z.string().optional().describe("Color value"),
     }),
@@ -999,13 +1027,13 @@ server.registerTool(
   {
     description: "Update an existing label (requires owner or admin role)",
     inputSchema: z.object({
-      label_id: z.string().describe("The label ID"),
+      label_id: resourceIdSchema.describe("The label ID"),
       name: z.string().optional().describe("Label name"),
       color: z.string().optional().describe("Color value"),
     }),
   },
   async ({ label_id, ...updates }) => {
-    const data = await makeApiRequest<any>(`/labels/${label_id}`, {
+    const data = await makeApiRequest<any>(`/labels/${segment(label_id)}`, {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
@@ -1027,11 +1055,11 @@ server.registerTool(
   {
     description: "Delete a label by ID (requires owner or admin role)",
     inputSchema: z.object({
-      label_id: z.string().describe("The label ID"),
+      label_id: resourceIdSchema.describe("The label ID"),
     }),
   },
   async ({ label_id }) => {
-    await makeApiRequest<any>(`/labels/${label_id}`, { method: "DELETE" });
+    await makeApiRequest<any>(`/labels/${segment(label_id)}`, { method: "DELETE" });
 
     return {
       content: [
@@ -1051,12 +1079,12 @@ server.registerTool(
     description:
       "List all custom fields defined in a workspace. Returns each field's ID, name, type, config, position, and list/folder scope (`is_scope_restricted`, `granted_folder_ids`, `list_overrides`). Task responses only include fields that apply to the task's list. Use field IDs when setting custom_fields values in create_task or update_task.",
     inputSchema: z.object({
-      workspace_id: z.string().describe("The workspace ID"),
+      workspace_id: resourceIdSchema.describe("The workspace ID"),
     }),
   },
   async ({ workspace_id }) => {
     const fields = await makeApiRequest<any[]>(
-      `/workspaces/${workspace_id}/custom-fields`,
+      `/workspaces/${segment(workspace_id)}/custom-fields`,
     );
 
     const fieldList = fields
@@ -1087,17 +1115,22 @@ server.registerTool(
     description:
       "Redeem an account-level agent invite (headless). Requires invite_hash from Settings → Agents and a display name. Returns a one-time arca_agent_* API key that may span multiple workspace grants.",
     inputSchema: z.object({
-      invite_hash: z.string().describe("Secret hash from the agent invite link"),
+      invite_hash: inviteHashSchema.describe(
+        "Secret hash from the agent invite link",
+      ),
       name: z.string().describe("Display name for the agent in the workspace"),
     }),
   },
   async ({ invite_hash, name }) => {
     const base = API_BASE_URL.replace(/\/api\/v1\/?$/, "/api");
-    const response = await fetch(`${base}/agent-invites/${invite_hash}/redeem`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
-    });
+    const response = await fetch(
+      `${base}/agent-invites/${encodeURIComponent(invite_hash)}/redeem`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      },
+    );
     const data = await response.json();
     if (!response.ok) {
       throw new Error(data.error || "Redeem failed");
@@ -1119,8 +1152,7 @@ server.registerTool(
     description:
       "List tasks assigned to the authenticated agent across all granted workspaces (optional workspace_id filter). Requires arca_agent_* API key.",
     inputSchema: z.object({
-      workspace_id: z
-        .string()
+      workspace_id: resourceIdSchema
         .optional()
         .describe("Optional workspace ID to filter assignments"),
     }),
@@ -1183,7 +1215,11 @@ async function main() {
   await server.connect(transport);
 
   console.error("Arca MCP Server running on stdio");
-  console.error(`API Key configured: ${API_KEY!.substring(0, 8)}...`);
+  console.error(
+    API_KEY!.startsWith("arca_agent_")
+      ? "Agent API key configured"
+      : "API key configured",
+  );
 }
 
 main().catch((error) => {

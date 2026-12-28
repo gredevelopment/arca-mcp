@@ -13,6 +13,10 @@ globalThis.fetch = async (input, init = {}) => {
   appendFileSync(process.env.MOCK_FETCH_LOG, `${JSON.stringify({ method, url })}\n`);
 
   const pathname = new URL(url).pathname;
+  if (method === "DELETE") {
+    // Production DELETE endpoints return 204 No Content with an empty body.
+    return new Response(null, { status: 204 });
+  }
   let body = [];
   if (pathname.endsWith("/agent/assignments")) {
     body = { tasks: [] };

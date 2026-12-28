@@ -175,7 +175,16 @@ async function makeApiRequest<T>(
       throw new Error(errorMessage);
     }
 
-    return (await response.json()) as T;
+    // DELETE-style endpoints return 204 (or sometimes an empty 200) with no
+    // body. Treat those as success instead of trying to parse an empty JSON body.
+    if (response.status === 204 || response.status === 205) {
+      return undefined as T;
+    }
+    const responseText = await response.text();
+    if (!responseText.trim()) {
+      return undefined as T;
+    }
+    return JSON.parse(responseText) as T;
   } catch (error) {
     if (error instanceof Error) {
       throw error;

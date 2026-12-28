@@ -427,6 +427,30 @@ test("valid numeric IDs keep existing endpoints and 64-char invite hash is accep
   }
 });
 
+test("DELETE tools succeed when the API returns 204 No Content", async (t) => {
+  const { client, logPath } = await startServer(t, "arca_TEST_SECRET_9f8e7d6c");
+  const deleteCases = [
+    { tool: "delete_task", args: { task_id: "34" }, label: "Task 34" },
+    { tool: "delete_list", args: { list_id: "90" }, label: "List 90" },
+    { tool: "delete_folder", args: { folder_id: "78" }, label: "Folder 78" },
+    { tool: "delete_status", args: { status_id: "11" }, label: "Status 11" },
+    { tool: "delete_label", args: { label_id: "13" }, label: "Label 13" },
+  ];
+
+  for (const { tool, args, label } of deleteCases) {
+    const before = (await readFetchLog(logPath)).length;
+    const result = await callTool(client, tool, args);
+    assert.equal(
+      result.rejected,
+      false,
+      `${tool} should succeed on 204 No Content: ${result.text}`,
+    );
+    assert.match(result.text, new RegExp(`${label} deleted successfully`));
+    const log = await readFetchLog(logPath);
+    assert.equal(log.length, before + 1, `${tool} should make one request`);
+  }
+});
+
 test("invalid resource IDs are rejected before fetch", async (t) => {
   const { client, logPath } = await startServer(t, "arca_TEST_SECRET_9f8e7d6c");
   const before = (await readFetchLog(logPath)).length;

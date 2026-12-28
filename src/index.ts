@@ -43,7 +43,7 @@ function segment(value: string): string {
 // Server instance
 const server = new McpServer({
   name: "arca-mcp",
-  version: "1.5.2",
+  version: "1.5.5",
 });
 
 // Provide server instructions to guide LLMs

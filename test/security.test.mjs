@@ -517,3 +517,56 @@ test("startup logs contain no characters of ARCA_API_KEY", async (t) => {
     assert.ok(!stderr.includes("9f8e7d6c"), "key fragment leaked to stderr");
   }
 });
+
+test("tools publish explicit OpenAI/MCP safety annotations", async (t) => {
+  const { client } = await startServer(t, "arca_TEST_SECRET_9f8e7d6c");
+  const { tools } = await client.listTools();
+
+  const readOnly = new Set([
+    "list_workspaces",
+    "get_workspace",
+    "list_members",
+    "list_tasks",
+    "get_task",
+    "get_task_attachment_download_url",
+    "list_lists",
+    "list_folders",
+    "list_comments",
+    "list_statuses",
+    "list_labels",
+    "list_custom_fields",
+    "list_agent_assignments",
+  ]);
+  const destructive = new Set([
+    "delete_task",
+    "delete_list",
+    "delete_folder",
+    "delete_status",
+    "delete_label",
+  ]);
+
+  assert.equal(tools.length, 31);
+  for (const tool of tools) {
+    assert.ok(tool.annotations, `${tool.name} is missing annotations`);
+    assert.equal(
+      tool.annotations.readOnlyHint,
+      readOnly.has(tool.name),
+      `${tool.name} readOnlyHint`,
+    );
+    assert.equal(
+      tool.annotations.destructiveHint,
+      destructive.has(tool.name),
+      `${tool.name} destructiveHint`,
+    );
+    assert.equal(
+      tool.annotations.openWorldHint,
+      false,
+      `${tool.name} openWorldHint`,
+    );
+    assert.ok(
+      typeof tool.annotations.title === "string" &&
+        tool.annotations.title.length > 0,
+      `${tool.name} title`,
+    );
+  }
+});

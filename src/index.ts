@@ -43,7 +43,7 @@ function segment(value: string): string {
 // Server instance
 const server = new McpServer({
   name: "arca-mcp",
-  version: "1.5.5",
+  version: "1.5.7",
 });
 
 // Provide server instructions to guide LLMs
@@ -216,6 +216,12 @@ server.registerPrompt(
 server.registerTool(
   "list_workspaces",
   {
+    annotations: {
+      title: "List Workspaces",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "List all workspaces the API key owner belongs to, ordered alphabetically by name. **IMPORTANT**: Use this tool first when users provide workspace names instead of IDs - find the workspace ID from the results, then use it in subsequent calls to other tools (e.g., list_tasks, create_task).",
   },
@@ -246,6 +252,12 @@ server.registerTool(
 server.registerTool(
   "get_workspace",
   {
+    annotations: {
+      title: "Get Workspace",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "Get details of a specific workspace by ID",
     inputSchema: z.object({
       workspace_id: resourceIdSchema.describe("The workspace ID"),
@@ -269,6 +281,12 @@ server.registerTool(
 server.registerTool(
   "list_members",
   {
+    annotations: {
+      title: "List Workspace Members",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "List all members of a workspace. Returns member IDs, names, roles, and avatars. Use this to resolve member names to IDs before assigning users to tasks.",
     inputSchema: z.object({
@@ -302,6 +320,12 @@ server.registerTool(
 server.registerTool(
   "list_tasks",
   {
+    annotations: {
+      title: "List Tasks",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "List all tasks in a workspace, optionally filtered by list. Returns task titles with IDs - useful for finding task_id when users provide task names. Each task includes a custom_fields array with all custom field values for that task. Can be used to search for tasks by filtering results in-memory by title/description.",
     inputSchema: z.object({
@@ -341,6 +365,12 @@ server.registerTool(
 server.registerTool(
   "get_task",
   {
+    annotations: {
+      title: "Get Task",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "Get full details of a specific task by ID, including custom_fields and attachments (file download URLs, link URLs, and metadata for mindmap/document/color attachments).",
     inputSchema: z.object({
@@ -365,6 +395,12 @@ server.registerTool(
 server.registerTool(
   "get_task_attachment_download_url",
   {
+    annotations: {
+      title: "Get Attachment Download URL",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "Get a fresh access URL for a task attachment. For file attachments returns a new presigned download URL (~15 min). For link attachments returns link_url. Requires tasks:read.",
     inputSchema: z.object({
@@ -392,6 +428,12 @@ server.registerTool(
 server.registerTool(
   "create_task",
   {
+    annotations: {
+      title: "Create Task",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "Create a new task in a list. The list_id is required and determines the workspace automatically. If user provides list name instead of ID, first call list_lists to resolve it. For better context, consider calling list_statuses to get available status options before creating. To assign users, call list_members first to get user IDs, then pass them in assignee_ids. To set custom field values, call list_custom_fields first to get field IDs, then pass them in custom_fields.",
     inputSchema: z.object({
@@ -456,6 +498,12 @@ server.registerTool(
 server.registerTool(
   "update_task",
   {
+    annotations: {
+      title: "Update Task",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "Update an existing task. Supports updating custom field values via the custom_fields parameter — use list_custom_fields to get field IDs first.",
     inputSchema: z.object({
@@ -518,6 +566,12 @@ server.registerTool(
 server.registerTool(
   "delete_task",
   {
+    annotations: {
+      title: "Delete Task",
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
     description: "Delete a task by ID",
     inputSchema: z.object({
       task_id: resourceIdSchema.describe("The task ID"),
@@ -543,6 +597,12 @@ server.registerTool(
 server.registerTool(
   "list_lists",
   {
+    annotations: {
+      title: "List Lists",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "List all lists in a workspace, optionally filtered by folder",
     inputSchema: z.object({
       workspace_id: resourceIdSchema.describe("The workspace ID"),
@@ -580,6 +640,12 @@ server.registerTool(
 server.registerTool(
   "create_list",
   {
+    annotations: {
+      title: "Create List",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "Create a new list in a workspace",
     inputSchema: z.object({
       workspace_id: resourceIdSchema.describe("The workspace ID"),
@@ -612,6 +678,12 @@ server.registerTool(
 server.registerTool(
   "update_list",
   {
+    annotations: {
+      title: "Update List",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "Update an existing list",
     inputSchema: z.object({
       list_id: resourceIdSchema.describe("The list ID"),
@@ -644,6 +716,12 @@ server.registerTool(
 server.registerTool(
   "delete_list",
   {
+    annotations: {
+      title: "Delete List",
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
     description: "Delete a list by ID",
     inputSchema: z.object({
       list_id: resourceIdSchema.describe("The list ID"),
@@ -669,6 +747,12 @@ server.registerTool(
 server.registerTool(
   "list_folders",
   {
+    annotations: {
+      title: "List Folders",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "List all folders in a workspace",
     inputSchema: z.object({
       workspace_id: resourceIdSchema.describe("The workspace ID"),
@@ -701,6 +785,12 @@ server.registerTool(
 server.registerTool(
   "create_folder",
   {
+    annotations: {
+      title: "Create Folder",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "Create a new folder in a workspace",
     inputSchema: z.object({
       workspace_id: resourceIdSchema.describe("The workspace ID"),
@@ -730,6 +820,12 @@ server.registerTool(
 server.registerTool(
   "update_folder",
   {
+    annotations: {
+      title: "Update Folder",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "Update an existing folder",
     inputSchema: z.object({
       folder_id: resourceIdSchema.describe("The folder ID"),
@@ -759,6 +855,12 @@ server.registerTool(
 server.registerTool(
   "delete_folder",
   {
+    annotations: {
+      title: "Delete Folder",
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
     description: "Delete a folder by ID",
     inputSchema: z.object({
       folder_id: resourceIdSchema.describe("The folder ID"),
@@ -784,6 +886,12 @@ server.registerTool(
 server.registerTool(
   "list_comments",
   {
+    annotations: {
+      title: "List Comments",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "List all comments on a task",
     inputSchema: z.object({
       task_id: resourceIdSchema.describe("The task ID"),
@@ -816,6 +924,12 @@ server.registerTool(
 server.registerTool(
   "create_comment",
   {
+    annotations: {
+      title: "Create Comment",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "Create a comment on a task",
     inputSchema: z.object({
       task_id: resourceIdSchema.describe("The task ID"),
@@ -843,6 +957,12 @@ server.registerTool(
 server.registerTool(
   "list_statuses",
   {
+    annotations: {
+      title: "List Statuses",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "List all statuses in a workspace, ordered by position",
     inputSchema: z.object({
       workspace_id: resourceIdSchema.describe("The workspace ID"),
@@ -877,6 +997,12 @@ server.registerTool(
 server.registerTool(
   "create_status",
   {
+    annotations: {
+      title: "Create Status",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "Create a new status in a workspace (requires owner or admin role)",
     inputSchema: z.object({
@@ -910,6 +1036,12 @@ server.registerTool(
 server.registerTool(
   "update_status",
   {
+    annotations: {
+      title: "Update Status",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "Update an existing status (requires owner or admin role)",
     inputSchema: z.object({
       status_id: resourceIdSchema.describe("The status ID"),
@@ -944,6 +1076,12 @@ server.registerTool(
 server.registerTool(
   "delete_status",
   {
+    annotations: {
+      title: "Delete Status",
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
     description:
       "Delete a status by ID (requires owner or admin role). If tasks use this status, provide reassign_to.",
     inputSchema: z.object({
@@ -977,6 +1115,12 @@ server.registerTool(
 server.registerTool(
   "list_labels",
   {
+    annotations: {
+      title: "List Labels",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "List all labels in a workspace, ordered alphabetically",
     inputSchema: z.object({
       workspace_id: resourceIdSchema.describe("The workspace ID"),
@@ -1006,6 +1150,12 @@ server.registerTool(
 server.registerTool(
   "create_label",
   {
+    annotations: {
+      title: "Create Label",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "Create a new label in a workspace",
     inputSchema: z.object({
       workspace_id: resourceIdSchema.describe("The workspace ID"),
@@ -1034,6 +1184,12 @@ server.registerTool(
 server.registerTool(
   "update_label",
   {
+    annotations: {
+      title: "Update Label",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description: "Update an existing label (requires owner or admin role)",
     inputSchema: z.object({
       label_id: resourceIdSchema.describe("The label ID"),
@@ -1062,6 +1218,12 @@ server.registerTool(
 server.registerTool(
   "delete_label",
   {
+    annotations: {
+      title: "Delete Label",
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
     description: "Delete a label by ID (requires owner or admin role)",
     inputSchema: z.object({
       label_id: resourceIdSchema.describe("The label ID"),
@@ -1085,6 +1247,12 @@ server.registerTool(
 server.registerTool(
   "list_custom_fields",
   {
+    annotations: {
+      title: "List Custom Fields",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "List all custom fields defined in a workspace. Returns each field's ID, name, type, config, position, and list/folder scope (`is_scope_restricted`, `granted_folder_ids`, `list_overrides`). Task responses only include fields that apply to the task's list. Use field IDs when setting custom_fields values in create_task or update_task.",
     inputSchema: z.object({
@@ -1121,6 +1289,12 @@ server.registerTool(
 server.registerTool(
   "redeem_agent_invite",
   {
+    annotations: {
+      title: "Redeem Agent Invite",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "Redeem an account-level agent invite (headless). Requires invite_hash from Settings → Agents and a display name. Returns a one-time arca_agent_* API key that may span multiple workspace grants.",
     inputSchema: z.object({
@@ -1158,6 +1332,12 @@ server.registerTool(
 server.registerTool(
   "list_agent_assignments",
   {
+    annotations: {
+      title: "List Agent Assignments",
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "List tasks assigned to the authenticated agent across all granted workspaces (optional workspace_id filter). Requires arca_agent_* API key.",
     inputSchema: z.object({
@@ -1188,6 +1368,12 @@ server.registerTool(
 server.registerTool(
   "post_agent_task_results",
   {
+    annotations: {
+      title: "Post Agent Task Results",
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "Post work results on an assigned task (comment, status, description). Requires arca_agent_* key.",
     inputSchema: z.object({

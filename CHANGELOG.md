@@ -5,6 +5,18 @@ All notable changes to the Arca MCP Server will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.7] - 2026-12-29
+
+### Changed
+
+- Re-release of 1.5.6 with committed repository history and matching release tag. No runtime behavior changes from 1.5.6.
+
+## [1.5.6] - 2026-12-28
+
+### Changed
+
+- Add explicit MCP tool annotations (`title`, `readOnlyHint`, `destructiveHint`, `openWorldHint`) to all 31 tools for OpenAI plugin directory review and safer client behavior.
+
 ## [1.5.1] - 2026-12-16
 
 ### Changed

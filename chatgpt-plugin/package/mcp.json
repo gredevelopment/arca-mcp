@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "arca": {
+      "type": "streamable-http",
+      "url": "https://mcp.getarca.app/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://web.getarca.app/oauth/authorize",
+            "tokenUrl": "https://api.getarca.app/api/oauth/token",
+            "registrationUrl": "https://api.getarca.app/api/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

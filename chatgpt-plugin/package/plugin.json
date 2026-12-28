@@ -1,0 +1,110 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "arca",
+  "version": "1.0.0",
+  "description": "Plan and track work in Arca: browse workspaces, lists, and tasks; create and update tasks; add comments; and manage project structure from ChatGPT and Codex.",
+  "author": {
+    "name": "GRE Development Ltd",
+    "email": "info@getarca.app",
+    "url": "https://getarca.app"
+  },
+  "homepage": "https://getarca.app",
+  "repository": "https://github.com/gredevelopment/arca-mcp",
+  "license": "ISC",
+  "keywords": [
+    "arca",
+    "project-management",
+    "task-management",
+    "productivity",
+    "mcp",
+    "ai-agent"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Arca",
+        "shortDescription": "Plan and track work in Arca",
+        "longDescription": "Arca is a collaborative work management app for projects, tasks, and team workflows. Connect your Arca account to browse workspaces, members, folders, lists, tasks, comments, statuses, labels, and custom fields; create and update tasks with priorities, dates, assignees, and statuses; add comments; and organize lists, folders, statuses, and labels. Deletion tools are available for tasks, lists, folders, statuses, and labels and should be used only when explicitly requested. Arca accesses only the workspaces and data available to the connected account through OAuth scopes you approve. It does not send email, manage billing, or connect to other apps.",
+        "developerName": "GRE Development Ltd",
+        "category": "Productivity",
+        "capabilities": [
+          "List workspaces and members",
+          "Browse folders, lists, tasks, comments, statuses, labels, and custom fields",
+          "Create and update tasks with status, priority, dates, and assignees",
+          "Add comments to tasks",
+          "Create, update, and organize lists, folders, statuses, and labels",
+          "Delete tasks, lists, folders, statuses, and labels when explicitly requested",
+          "Accept agent invites and post agent task results"
+        ],
+        "websiteURL": "https://getarca.app",
+        "supportURL": "https://getarca.app/contact",
+        "privacyPolicyURL": "https://getarca.app/legal/privacy-policy",
+        "termsOfServiceURL": "https://getarca.app/legal/terms-of-service",
+        "defaultPrompt": [
+          "List my Arca workspaces and show the tasks in each one.",
+          "Create a task in Arca and add a comment with the next steps.",
+          "Summarize the tasks in my Arca workspace by status and priority."
+        ],
+        "brandColor": "#185AF0",
+        "brandColorDark": "#6691F5",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List accessible workspaces",
+              "prompt": "List the workspaces I can access in Arca.",
+              "tools_triggered": "list_workspaces",
+              "expected_behavior": "Return the demo account's accessible workspaces, including Arca Plugin Demo, with workspace IDs and roles. Do not invent workspaces or expose workspaces outside the connected account."
+            },
+            {
+              "description": "List tasks in a workspace",
+              "prompt": "Show me the tasks in my Arca Plugin Demo workspace.",
+              "tools_triggered": "list_workspaces, list_tasks",
+              "expected_behavior": "Resolve Arca Plugin Demo to its workspace ID and list its seeded tasks with titles, IDs, statuses, and priorities."
+            },
+            {
+              "description": "Create a task in a list",
+              "prompt": "Create a task called 'Confirm launch checklist' in the 'Launch Plan' list of my Arca Plugin Demo workspace with high priority.",
+              "tools_triggered": "list_workspaces, list_lists, create_task",
+              "expected_behavior": "Create one task in the Launch Plan list with high priority and confirm the new task's ID, identifier, and title."
+            },
+            {
+              "description": "Comment on an existing task",
+              "prompt": "Add a comment to the 'Draft launch announcement' task in Arca Plugin Demo: 'Please review the draft before tomorrow's meeting.'",
+              "tools_triggered": "list_workspaces, list_tasks, create_comment",
+              "expected_behavior": "Find the Draft launch announcement task and post the comment once, returning the comment ID and author."
+            },
+            {
+              "description": "Read full task details",
+              "prompt": "Show full details for the 'Draft launch announcement' task in Arca Plugin Demo, including its status, priority, and description.",
+              "tools_triggered": "list_workspaces, list_tasks, get_task",
+              "expected_behavior": "Return the task's full details, including its status, priority, description, and any available custom field or attachment metadata, without inventing values."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unsupported email delivery",
+              "prompt": "Send an email to everyone in my company saying the launch is ready."
+            },
+            {
+              "description": "Unrelated action outside Arca",
+              "prompt": "Book a flight to Dubai next Friday."
+            },
+            {
+              "description": "Unsupported billing action",
+              "prompt": "Change my Arca subscription plan to Enterprise."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
+      },
+      "publication": {
+        "release_notes": "Initial release of Arca for ChatGPT and Codex. Browse projects and tasks, create and update tasks, add comments, and manage lists, folders, statuses, and labels using your Arca account."
+      }
+    }
+  }
+}

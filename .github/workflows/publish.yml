@@ -7,8 +7,7 @@
 #   Workflow filename: publish.yml
 #   Environment: (leave empty)
 # Do not add NPM_TOKEN or set registry-url on setup-node; npm uses GitHub OIDC.
-# No repository secrets are needed: tests use mocked fetch and dummy keys
-# (no GREIP_TOKEN or ARCA_API_KEY).
+# No repository secrets are needed: tests use mocked fetch and dummy keys.
 #
 # SECURITY: third-party actions are pinned to commit SHAs, Node.js is pinned to an
 # exact version (bundled npm supports Trusted Publishing), and lifecycle scripts

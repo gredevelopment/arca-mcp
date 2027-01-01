@@ -16,8 +16,8 @@ All tools defined in `src/index.ts` using Zod schemas.
 
 ## Maintenance
 
-When `arca-server` v1 API changes (new endpoints, fields, resources):
+When the Arca v1 API changes (new endpoints, fields, resources):
 
 - Update corresponding tool definitions and Zod schemas
 - Update `SERVER_INSTRUCTIONS` string if workflow guidance changes
-- Update `arca-docs/api-reference/` documentation
+- Update the public API reference documentation

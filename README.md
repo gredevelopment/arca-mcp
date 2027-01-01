@@ -92,8 +92,8 @@ Once connected, you can ask Claude to interact with your Arca workspace:
 
 - `list_tasks` - List tasks in a workspace (optionally filtered by list)
 - `get_task` - Get detailed information about a task
-- `create_task` - Create a new task
-- `update_task` - Update task properties (title, description, status, priority, dates)
+- `create_task` - Create a new task, optionally as a subtask with `parent_task_id`
+- `update_task` - Update task properties (title, description, status, priority, dates), set `parent_task_id` to make it a subtask, or pass `null` to detach it from its parent
 - `delete_task` - Delete a task
 
 ### Lists

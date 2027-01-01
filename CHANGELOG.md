@@ -5,6 +5,14 @@ All notable changes to the Arca MCP Server will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.9] - 2027-01-01
+
+### Changed
+
+- `create_task` and `update_task` now accept and forward `parent_task_id` for creating and reparenting subtasks; pass `null` on `update_task` to detach a subtask from its parent.
+- Added subtask guidance to `SERVER_INSTRUCTIONS` and the README tool reference.
+- Added a subtask test suite covering `parent_task_id` forwarding on POST and PATCH, `null` detach, and malformed ID rejection.
+
 ## [1.5.8] - 2027-01-01
 
 ### Changed

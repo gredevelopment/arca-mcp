@@ -115,6 +115,12 @@ Custom fields extend tasks with extra data. Each workspace defines its own field
 - **Links**: \`link_url\` and \`access_url\` are the external URL.
 - **Mindmap / document / color**: use \`mindmap_id\`, \`document_id\`, or \`color_name\` / \`color_value\` (no file URL).
 
+### 10. Subtasks
+Tasks can have one top-level parent via \`parent_task_id\`.
+- Set \`parent_task_id\` on \`create_task\` or \`update_task\` to create a subtask under a top-level task.
+- Pass \`parent_task_id: null\` on \`update_task\` to detach a subtask from its parent.
+- \`list_tasks\` returns top-level tasks only. Use \`get_task\` to see a task's \`subtasks\` and \`parent_task_id\`.
+
 ## Common User Request Patterns
 
 ### "Show me all tasks in [Workspace Name]"
@@ -470,6 +476,11 @@ server.registerTool(
         .describe(
           "Custom field values to set. Use list_custom_fields to get field IDs and types.",
         ),
+      parent_task_id: resourceIdSchema
+        .optional()
+        .describe(
+          "Optional parent task ID to create this task as a subtask. The parent must be a top-level task in the same workspace.",
+        ),
     }),
   },
   async (args) => {
@@ -542,6 +553,12 @@ server.registerTool(
         .optional()
         .describe(
           "Custom field values to update. Only listed fields are changed; omitted fields are left unchanged. Pass value: null to clear a field.",
+        ),
+      parent_task_id: resourceIdSchema
+        .nullable()
+        .optional()
+        .describe(
+          "Parent task ID. Set a parent task ID to make this a subtask, pass null to detach from its parent, or omit to leave unchanged.",
         ),
     }),
   },

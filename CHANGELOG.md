@@ -5,6 +5,13 @@ All notable changes to the Arca MCP Server will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.10] - 2027-01-01
+
+### Fixed
+
+- MCP initialize `serverInfo.version` now reads the package version from `package.json` at runtime instead of the stale hardcoded `1.5.7`, so it matches the published package version.
+- Added a server-info test asserting that `serverInfo.version` matches `package.json`.
+
 ## [1.5.9] - 2027-01-01
 
 ### Changed

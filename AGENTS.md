@@ -8,5 +8,7 @@ Project rules live in `.opencode/rules/` (`.md` / `.mdc`) and load automatically
 - `description`-only rules are listed for the agent to load when relevant.
 - Manual rules can be referenced with `@<rule-id>`.
 
+Before any version bump or release, read `.opencode/rules/release-publishing.mdc`.
+
 When project conventions change, edit or add a rule in `.opencode/rules/`; do not duplicate rule bodies in `AGENTS.md`.
 <!-- END:opencode-rules -->

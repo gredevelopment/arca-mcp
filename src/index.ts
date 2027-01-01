@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -40,10 +41,27 @@ function segment(value: string): string {
   return encodeURIComponent(value);
 }
 
+// Read the version from package.json at runtime so serverInfo.version always
+// matches the published package version.
+function readPackageVersion(): string {
+  const packageJsonPath = new URL("../package.json", import.meta.url);
+  const packageJson: unknown = JSON.parse(
+    readFileSync(packageJsonPath, "utf8"),
+  );
+  const version =
+    typeof packageJson === "object" && packageJson !== null
+      ? (packageJson as { version?: unknown }).version
+      : undefined;
+  if (typeof version !== "string" || version.length === 0) {
+    throw new Error("package.json is missing a version string");
+  }
+  return version;
+}
+
 // Server instance
 const server = new McpServer({
   name: "arca-mcp",
-  version: "1.5.7",
+  version: readPackageVersion(),
 });
 
 // Provide server instructions to guide LLMs

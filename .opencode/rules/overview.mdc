@@ -10,4 +10,4 @@ TypeScript MCP server (`@modelcontextprotocol/sdk`), stdio transport, published 
 - API base: `https://api.getarca.app/api/v1`
 - Requires `ARCA_API_KEY` env var
 - All operations require workspace context — resolve names to IDs via `list_workspaces` / `list_tasks`
-- Keep tool schemas in sync with `arca-server` v1 API changes
+- Keep tool schemas in sync with Arca v1 API changes

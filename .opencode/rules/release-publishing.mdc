@@ -33,7 +33,7 @@ This repository publishes `arca-mcp` to npm through `.github/workflows/publish.y
 
 ## Permissions and boundaries
 
-- Creating tags and GitHub Releases requires repository admin rights because the `Protect release tags` ruleset blocks tag writes for non-admins.
-- A coding agent without admin credentials may prepare the version bump, changelog and release notes, but must stop after the version PR and ask the owner/CTO to publish the tag and release. Never attempt to bypass the tag ruleset.
+- Creating tags and GitHub Releases requires repository admin rights because repository rulesets restrict tag writes to administrators.
+- A coding agent without admin credentials may prepare the version bump, changelog and release notes, but must stop after the version PR and ask a repository administrator to publish the tag and release. Never attempt to bypass repository permissions or rulesets.
 - Do not add static registry tokens or weaken the workflow: OIDC trusted publishing is used, with no `NPM_TOKEN` and no repository secrets (tests use mocked fetch and dummy keys).
 - Do not change pinned action SHAs or the exact Node.js runtime version unless required; verify any new runtime version is available on the current GitHub `ubuntu-latest` runner before changing it.
